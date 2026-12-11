@@ -74,11 +74,11 @@ def parse_test_output(stdout_content: str, stderr_content: str) -> List[TestResu
         match = re.match(r'^(tests/.*?)(?=\s+(PASSED|FAILED|SKIPPED|XFAIL|ERROR|XPASS))', cleaned_line)
         if match:
             test_route = match.group(1).strip()
-            status_part = cleaned_line[len(test_route):].strip()
+            status_part = match.group(2)
             
-            if "PASSED" in status_part or "XFAIL" in status_part:
+            if status_part == "PASSED":
                 results.append(TestResult(name=test_route, status=TestStatus.PASSED))
-            elif "FAILED" in status_part or "XPASS" in status_part:
+            elif status_part in ("FAILED", "XFAIL", "XPASS"):
                 results.append(TestResult(name=test_route, status=TestStatus.FAILED))
             elif "SKIPPED" in status_part:
                 results.append(TestResult(name=test_route, status=TestStatus.SKIPPED))
