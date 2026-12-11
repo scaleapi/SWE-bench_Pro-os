@@ -74,9 +74,9 @@ def parse_test_output(stdout_content: str, stderr_content: str) -> List[TestResu
             test_name = match.group(1)
             status_str = match.group(2)
             
-            if status_str in ['PASSED', 'XFAIL']:
+            if status_str == 'PASSED':
                 status = TestStatus.PASSED
-            elif status_str in ['FAILED', 'XPASS']:
+            elif status_str in ['FAILED', 'XFAIL', 'XPASS']:
                 status = TestStatus.FAILED
             elif status_str == 'SKIPPED':
                 status = TestStatus.SKIPPED
@@ -94,9 +94,9 @@ def parse_test_output(stdout_content: str, stderr_content: str) -> List[TestResu
             status_str = match.group(2)
             
             if not any(r.name == test_name for r in results):
-                if status_str in ['PASSED', 'XFAIL']:
+                if status_str == 'PASSED':
                     status = TestStatus.PASSED
-                elif status_str in ['FAILED', 'XPASS']:
+                elif status_str in ['FAILED', 'XFAIL', 'XPASS']:
                     status = TestStatus.FAILED
                 elif status_str == 'SKIPPED':
                     status = TestStatus.SKIPPED

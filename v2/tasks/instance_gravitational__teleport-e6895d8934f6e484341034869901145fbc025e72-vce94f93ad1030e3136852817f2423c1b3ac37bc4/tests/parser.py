@@ -66,10 +66,10 @@ def parse_test_output(stdout_content: str, stderr_content: str) -> List[TestResu
     
     results = []
     
-    run_pattern = r'=== RUN\s+(\w+)'
-    pass_pattern = r'--- PASS:\s+(\w+)'
-    fail_pattern = r'--- FAIL:\s+(\w+)'
-    skip_pattern = r'--- SKIP:\s+(\w+)'
+    run_pattern = r'=== RUN\s+([^\s]+)'
+    pass_pattern = r'--- PASS:\s+([^\s]+)'
+    fail_pattern = r'--- FAIL:\s+([^\s]+)'
+    skip_pattern = r'--- SKIP:\s+([^\s]+)'
     
     test_runs = re.findall(run_pattern, stdout_content)
     passed_tests = set(re.findall(pass_pattern, stdout_content))
