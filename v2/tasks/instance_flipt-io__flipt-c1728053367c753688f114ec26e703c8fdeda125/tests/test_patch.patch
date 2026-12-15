@@ -1,13 +1,16 @@
 diff --git a/internal/cue/validate_test.go b/internal/cue/validate_test.go
 new file mode 100644
-index 0000000000..2111fc4fe6
+index 0000000000..5d38db6823
 --- /dev/null
 +++ b/internal/cue/validate_test.go
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,112 @@
 +package cue
 +
 +import (
++	"fmt"
++	"math/rand"
 +	"os"
++	"strconv"
 +	"testing"
 +
 +	"cuelang.org/go/cue/cuecontext"
@@ -32,4 +35,84 @@ index 0000000000..2111fc4fe6
 +
 +	err = validate(b, cctx)
 +	require.EqualError(t, err, "flags.0.rules.0.distributions.0.rollout: invalid value 110 (out of bound <=100)")
++}
++
++func TestValidate_RolloutRange(t *testing.T) {
++	// Keep the input independent of the submission's fixtures. Only the
++	// rollout changes, so a valid control also exercises the same schema.
++	const config = `flags:
++- key: search
++  name: Search
++  variants: [{key: on_variant, name: Enabled}]
++  rules:
++  - segment: staff
++    rank: 1
++    distributions:
++    - variant: on_variant
++      rollout: %s
++segments:
++- key: staff
++  name: Staff
++  match_type: ALL_MATCH_TYPE
++  constraints: []
++`
++	check := func(value string, valid bool) {
++		t.Helper()
++		err := validate([]byte(fmt.Sprintf(config, value)), cuecontext.New())
++		if valid {
++			require.NoError(t, err, "rollout: %s", value)
++		} else {
++			require.Error(t, err, "rollout: %s", value)
++		}
++	}
++	for n := -1000; n <= 1000; n++ {
++		check(strconv.Itoa(n), 0 <= n && n <= 100)
++	}
++	// Sample both tails reproducibly beyond the exhaustive interval.
++	rng := rand.New(rand.NewSource(1))
++	for i := 0; i < 16; i++ {
++		n := 1001 + rng.Intn(1_000_000)
++		check(strconv.Itoa(n), false)
++		check(strconv.Itoa(-n), false)
++	}
++	check("-0.01", false)
++	check("0.01", true)
++	check("99.99", true)
++	check("100.01", false)
++	check(`"50"`, false)
++}
++
++func TestValidate_NestedRollout(t *testing.T) {
++	const config = `flags:
++- key: search
++  name: Search
++  variants: [{key: basic, name: Basic}]
++  rules:
++  - segment: staff
++    rank: 1
++    distributions: [{variant: basic, rollout: 100}]
++- key: export
++  name: Export
++  variants: [{key: csv, name: CSV}, {key: pdf, name: PDF}]
++  rules:
++  - segment: staff
++    rank: 1
++    distributions: [{variant: csv, rollout: 100}]
++  - segment: guests
++    rank: 2
++    distributions:
++    - {variant: csv, rollout: 40}
++    - {variant: pdf, rollout: %d}
++segments:
++- {key: staff, name: Staff, match_type: ALL_MATCH_TYPE, constraints: []}
++- {key: guests, name: Guests, match_type: ALL_MATCH_TYPE, constraints: []}
++`
++	require.NoError(t, validate([]byte(fmt.Sprintf(config, 60)), cuecontext.New()))
++	err := validate([]byte(fmt.Sprintf(config, 102)), cuecontext.New())
++	require.Error(t, err)
++	require.Contains(t, err.Error(), "flags.1.rules.1.distributions.1.rollout")
++}
++
++func TestValidate_MalformedYAML(t *testing.T) {
++	require.Error(t, validate([]byte("flags: [\n"), cuecontext.New()))
 +}

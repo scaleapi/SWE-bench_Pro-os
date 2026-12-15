@@ -1,5 +1,5 @@
 {
-  "fail_to_pass": "['TestValidate_Success', 'TestValidate_Failure']",
+  "fail_to_pass": "['TestValidate_Success', 'TestValidate_Failure', 'TestValidate_RolloutRange', 'TestValidate_NestedRollout', 'TestValidate_MalformedYAML']",
   "pass_to_pass": "[]",
-  "selected_test_files_to_run": "[\"TestValidate_Failure\", \"TestValidate_Success\"]"
+  "selected_test_files_to_run": "[\"TestValidate_Failure\", \"TestValidate_Success\", \"TestValidate_RolloutRange\", \"TestValidate_NestedRollout\", \"TestValidate_MalformedYAML\"]"
 }
