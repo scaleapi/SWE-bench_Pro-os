@@ -55,6 +55,10 @@ PYTHONPATH=v2/tooling harbor run -p v2/tasks -e modal -n 50 \
   -a patch_replay:PatchReplayAgent -m replay --ak source_job=jobs/sbp-v2-<model> --job-name sbp-v2-<model>-regrade
 ```
 
+For a source job with multiple attempts per task, run one replay job per attempt with a distinct job name
+and `--ak attempt_index=0` (default), `--ak attempt_index=1`, etc. Attempts are ordered by start time,
+then trial directory name, with unscored errors last. A missing patch keeps its slot and applies nothing.
+
 `locked_mini_swe:LockedMiniSwe` (mini-swe-agent, `--ak config_file=v2/tooling/configs/mini_toolcall.yaml`) and
 `locked_codex:LockedCodex` (Codex CLI, `--ak config=v2/tooling/configs/codex_config.toml`) work the same way; point
 them at any OpenAI-compatible endpoint with `--ae OPENAI_API_KEY=... --ae OPENAI_API_BASE=...`.
