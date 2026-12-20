@@ -12,7 +12,6 @@ Trials whose source patch is missing/empty apply nothing (reward should be 0).
 """
 from __future__ import annotations
 
-import glob
 import json
 import shlex
 from pathlib import Path
@@ -23,10 +22,14 @@ from harbor.models.agent.context import AgentContext
 
 
 class PatchReplayAgent(BaseAgent):
-    def __init__(self, *args, source_job: str, patch_name: str = "model.patch", **kwargs):
+    def __init__(self, *args, source_job: str, patch_name: str = "model.patch",
+                 attempt_index: int | str = 0, **kwargs):
         super().__init__(*args, **kwargs)
         self._source_job = Path(source_job)
         self._patch_name = patch_name
+        self._attempt_index = int(attempt_index)
+        if self._attempt_index < 0:
+            raise ValueError("attempt_index must be non-negative")
 
     @staticmethod
     def name() -> str:
@@ -39,14 +42,26 @@ class PatchReplayAgent(BaseAgent):
         pass
 
     def _find_patch(self, task_name: str) -> Path | None:
-        for rj in glob.glob(str(self._source_job / "instance_*" / "result.json")):
+        trials = []
+        for result_path in self._source_job.glob("*/result.json"):
             try:
-                if json.load(open(rj))["task_name"].split("/")[-1] == task_name:
-                    p = Path(rj).parent / "agent" / self._patch_name
-                    return p if p.exists() else None
-            except Exception:
+                result = json.loads(result_path.read_text())
+            except (OSError, ValueError):
                 continue
-        return None
+            if not isinstance(result, dict) or str(result.get("task_name", "")).rsplit("/", 1)[-1] != task_name:
+                continue
+            # Harbor can retain an aborted trial alongside its completed retry.
+            rewards = (result.get("verifier_result") or {}).get("rewards") or {}
+            aborted = result.get("exception_info") is not None and "reward" not in rewards
+            trials.append((aborted, result.get("started_at") or "", result_path.parent))
+
+        if self._attempt_index >= len(trials):
+            return None
+        # Select the trial before checking its patch so a missing patch keeps its slot.
+        trials.sort()
+        trial = trials[self._attempt_index][2]
+        patch = trial / "agent" / self._patch_name
+        return patch if patch.is_file() else None
 
     async def run(self, instruction: str, environment: BaseEnvironment, context: AgentContext) -> None:
         # task name is recoverable from the trial logs dir name prefix; harbor passes it in context when available
