@@ -262,7 +262,7 @@ index 0000000000..8dff6e65cd
 +    sysinfo = (fixtures / 'sysinfo').read_text()
 +
 +    monkeypatch.setattr(os.path, 'exists', lambda x: True)
-+    monkeypatch.setattr(linux, 'get_file_content', lambda x: sysinfo)
++    monkeypatch.setattr(linux, 'get_file_content', lambda path, default=None, strip=True: (sysinfo.strip() if strip else sysinfo) or default)
 +
 +    lh = linux.LinuxHardware(None)
 +    facts = lh.get_sysinfo_facts()
