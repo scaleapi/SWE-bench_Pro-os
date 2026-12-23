@@ -17,7 +17,7 @@ Maintaining two nearly identical components (`RovingAccessibleButton` and `Rovin
 
 Delete the `RovingAccessibleTooltipButton` component and its re-export. Replace its usages with `RovingAccessibleButton`. Handle tooltip behavior through props on `RovingAccessibleButton` (for example, a `disableTooltip` prop in cases where the tooltip popup should not be shown while still providing a `title`).
 
-One behavioral consequence must be preserved at the `ExtraTile` call site: previously `ExtraTile` only attached a `title` (and therefore an accessible label) to its root button when the tile was minimized, switching between the tooltip and non-tooltip wrapper based on `isMinimized`. After consolidating onto `RovingAccessibleButton`, `ExtraTile` must pass its `title` unconditionally so that the rendered root element always carries an `aria-label` set to the tile's `name` prop value, whether or not the tile is minimized; only the visibility of the tooltip popup should remain conditional on the minimized state.
+Previously, `ExtraTile` supplied a `title` only when minimized. After consolidation, always pass the tile's formatted display name as the `title` of `RovingAccessibleButton`. Only the tooltip popup should depend on whether the tile is minimized.
 
 ### Additional context
 
@@ -34,7 +34,7 @@ One behavioral consequence must be preserved at the `ExtraTile` call site: previ
 
 - Tooltip visibility must be controllable through props on `RovingAccessibleButton` (for example a `disableTooltip` flag) rather than by choosing a separate wrapper component, so a caller can suppress the tooltip popup while still providing a `title`.
 
-- `ExtraTile` must always render its root element with an `aria-label` attribute equal to the tile's `name` prop value, both when `isMinimized` is true and when it is false. The `title` prop must be passed unconditionally to the underlying button so the label is always present in the DOM; only the visibility of the tooltip popup may depend on the minimized state.
+- In both minimized and expanded states, the root element of `ExtraTile` must have an `aria-label` equal to the formatted `displayName`. Preserve the existing line wrapping behavior, including the zero-width space inserted after the first colon.
 
 ## New Interfaces
 No new interfaces are introduced.
