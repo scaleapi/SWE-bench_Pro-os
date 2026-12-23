@@ -66,13 +66,25 @@ index 000000000..a101167e4
 +    assert (kv_multi.key, kv_multi.value) == ('genres', 'mystery')
 diff --git a/openlibrary/tests/core/test_observations_persistence.py b/openlibrary/tests/core/test_observations_persistence.py
 new file mode 100644
-index 000000000..2a3debd30
+index 000000000..e596cafe9
 --- /dev/null
 +++ b/openlibrary/tests/core/test_observations_persistence.py
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,130 @@
++from contextlib import contextmanager
++
++
 +class _FakeStore:
 +    def __init__(self):
 +        self.rows = []
++
++    @contextmanager
++    def transaction(self):
++        before = self.rows.copy()
++        try:
++            yield
++        except Exception:
++            self.rows = before
++            raise
 +
 +    def query(self, sql, vars=None):
 +        vars = vars or {}
@@ -101,7 +113,7 @@ index 000000000..2a3debd30
 +        self.rows.append(dict(values))
 +        return len(self.rows)
 +
-+    def multiple_insert(self, table, rows):
++    def multiple_insert(self, table, rows, seqname=None):
 +        for row in rows:
 +            self.rows.append(dict(row))
 +
