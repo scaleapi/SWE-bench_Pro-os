@@ -1,9 +1,9 @@
 diff --git a/test/units/modules/net_tools/nios/test_nios_fixed_address.py b/test/units/modules/net_tools/nios/test_nios_fixed_address.py
 new file mode 100644
-index 0000000000..2f96878705
+index 0000000000..11959aa59e
 --- /dev/null
 +++ b/test/units/modules/net_tools/nios/test_nios_fixed_address.py
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,308 @@
 +# This file is part of Ansible
 +#
 +# Ansible is free software: you can redistribute it and/or modify
@@ -42,6 +42,7 @@ index 0000000000..2f96878705
 +        self.module.params = {'provider': None}
 +        self.mock_wapi = patch('ansible.modules.net_tools.nios.nios_fixed_address.WapiModule')
 +        self.exec_command = self.mock_wapi.start()
++        self.exec_command.provider_spec = api.WapiModule.provider_spec
 +        self.mock_wapi_run = patch('ansible.modules.net_tools.nios.nios_fixed_address.WapiModule.run')
 +        self.mock_wapi_run.start()
 +        self.load_config = self.mock_wapi_run.start()
