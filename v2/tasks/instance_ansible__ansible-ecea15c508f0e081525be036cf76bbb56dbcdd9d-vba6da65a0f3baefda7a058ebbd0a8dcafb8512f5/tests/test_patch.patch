@@ -89,7 +89,7 @@ index 50c86922ea..54686c34dd 100644
    file:
      path: '{{ galaxy_dir }}/ansible_collections'
 diff --git a/test/units/cli/test_galaxy.py b/test/units/cli/test_galaxy.py
-index f8618466ec..bb523de41b 100644
+index f8618466ec..e2b3b29ddc 100644
 --- a/test/units/cli/test_galaxy.py
 +++ b/test/units/cli/test_galaxy.py
 @@ -34,9 +34,11 @@ import ansible.constants as C
@@ -104,7 +104,7 @@ index f8618466ec..bb523de41b 100644
  from units.compat import unittest
  from units.compat.mock import patch, MagicMock
  
-@@ -227,7 +229,7 @@ def test_parse_install(self):
+@@ -227,7 +229,7 @@ class TestGalaxy(unittest.TestCase):
          gc.parse()
          self.assertEqual(context.CLIARGS['ignore_errors'], False)
          self.assertEqual(context.CLIARGS['no_deps'], False)
@@ -148,7 +148,7 @@ index f8618466ec..bb523de41b 100644
 +            patch('ansible.galaxy.role.GalaxyRole.install', autospec=True, return_value=True) as mock_role_install, \
 +            patch.object(Display, 'display') as mock_display, \
 +            patch.object(Display, 'warning') as mock_warning, \
-+            patch.object(Display, 'vvv') as mock_vvv:
++            patch.object(Display, 'verbose') as mock_verbose:
 +        cli = GalaxyCLI(args=['ansible-galaxy', 'install', '-r', requirements_file])
 +        cli.run()
 +
@@ -159,7 +159,7 @@ index f8618466ec..bb523de41b 100644
 +    installed_roles = [str(c.args[0]) for c in mock_role_install.call_args_list]
 +    assert 'namespace.name' in installed_roles
 +
-+    for call in mock_display.call_args_list + mock_warning.call_args_list + mock_vvv.call_args_list:
++    for call in mock_display.call_args_list + mock_warning.call_args_list + mock_verbose.call_args_list:
 +        if call.args:
 +            assert 'contains collections which will be ignored' not in call.args[0]
 +
@@ -173,7 +173,7 @@ index f8618466ec..bb523de41b 100644
 +def test_install_explicit_role_with_collections(requirements_file):
 +    with patch('ansible.cli.galaxy.install_collections') as mock_install_collections, \
 +            patch('ansible.galaxy.role.GalaxyRole.install', autospec=True, return_value=True) as mock_role_install, \
-+            patch.object(Display, 'vvv') as mock_vvv, \
++            patch.object(Display, 'verbose') as mock_verbose, \
 +            patch.object(Display, 'warning') as mock_warning:
 +        cli = GalaxyCLI(args=['ansible-galaxy', 'role', 'install', '-r', requirements_file])
 +        cli.run()
@@ -183,7 +183,7 @@ index f8618466ec..bb523de41b 100644
 +    installed_roles = [str(c.args[0]) for c in mock_role_install.call_args_list]
 +    assert 'namespace.name' in installed_roles
 +
-+    assert any(c.args and 'contains collections which will be ignored' in c.args[0] for c in mock_vvv.call_args_list)
++    assert any(c.args and 'contains collections which will be ignored' in c.args[0] for c in mock_verbose.call_args_list)
 +    assert not any(c.args and 'contains collections which will be ignored' in c.args[0] for c in mock_warning.call_args_list)
 +
 +
@@ -217,7 +217,7 @@ index f8618466ec..bb523de41b 100644
 +def test_install_collection_with_roles(requirements_file):
 +    with patch('ansible.cli.galaxy.install_collections') as mock_install_collections, \
 +            patch('ansible.galaxy.role.GalaxyRole.install', autospec=True, return_value=True) as mock_role_install, \
-+            patch.object(Display, 'vvv') as mock_vvv:
++            patch.object(Display, 'verbose') as mock_verbose:
 +        cli = GalaxyCLI(args=['ansible-galaxy', 'collection', 'install', '-r', requirements_file])
 +        cli.run()
 +
@@ -228,7 +228,7 @@ index f8618466ec..bb523de41b 100644
 +    installed_roles = [str(c.args[0]) for c in mock_role_install.call_args_list]
 +    assert installed_roles == []
 +
-+    assert any(c.args and 'contains roles which will be ignored' in c.args[0] for c in mock_vvv.call_args_list)
++    assert any(c.args and 'contains roles which will be ignored' in c.args[0] for c in mock_verbose.call_args_list)
 diff --git a/test/units/galaxy/test_collection.py b/test/units/galaxy/test_collection.py
 index 1fced76933..2236ffdf10 100644
 --- a/test/units/galaxy/test_collection.py
