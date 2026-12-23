@@ -1,5 +1,5 @@
 diff --git a/test/client/desktop/DesktopDownloadManagerTest.ts b/test/client/desktop/DesktopDownloadManagerTest.ts
-index f1427fb86..5827951df 100644
+index f1427fb86..b23910a10 100644
 --- a/test/client/desktop/DesktopDownloadManagerTest.ts
 +++ b/test/client/desktop/DesktopDownloadManagerTest.ts
 @@ -1,12 +1,9 @@
@@ -25,7 +25,7 @@ index f1427fb86..5827951df 100644
  	let fs
  	let dateProvider
  	let time = 1629115820468
-@@ -76,12 +73,24 @@ o.spec("DesktopDownloadManagerTest", function () {
+@@ -76,12 +73,25 @@ o.spec("DesktopDownloadManagerTest", function () {
  			},
  		}
  		const net = {
@@ -54,8 +54,9 @@ index f1427fb86..5827951df 100644
 +			}),
  			Response: n.classify({
  				prototype: {
++					headers: {},
  					constructor: function (statusCode) {
-@@ -98,9 +107,7 @@ o.spec("DesktopDownloadManagerTest", function () {
+@@ -98,9 +108,7 @@ o.spec("DesktopDownloadManagerTest", function () {
  						this.callbacks["error"](e)
  					},
  					pipe: function () {
@@ -65,7 +66,7 @@ index f1427fb86..5827951df 100644
  				},
  				statics: {},
  			}),
-@@ -165,7 +172,7 @@ o.spec("DesktopDownloadManagerTest", function () {
+@@ -165,7 +173,7 @@ o.spec("DesktopDownloadManagerTest", function () {
  			now: () => time,
  		}
  		return {
@@ -74,7 +75,7 @@ index f1427fb86..5827951df 100644
  			confMock: n.mock("__conf", conf).set(),
  			electronMock: n.mock<typeof import("electron")>("electron", electron).set(),
  			fsMock: n.mock<typeof import("fs")>("fs-extra", fs).set(),
-@@ -179,313 +186,189 @@ o.spec("DesktopDownloadManagerTest", function () {
+@@ -179,313 +187,189 @@ o.spec("DesktopDownloadManagerTest", function () {
  		return new DesktopDownloadManager(confMock, netMock, desktopUtilsMock, dateProviderMock, fsMock, electronMock)
  	}
  
