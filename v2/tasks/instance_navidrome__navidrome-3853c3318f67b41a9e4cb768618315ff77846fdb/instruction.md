@@ -21,7 +21,7 @@ The music library scanner reads directory contents only from the local operating
 
 - The error channel returned by `walkDirTree` must not receive any value, including `nil`, when a walk completes without errors, and must receive a value only when traversal encounters an error.
 
-- The new signatures for `walkDirTree`, `isDirOrSymlinkToDir`, and `isDirIgnored` are an intentional breaking change to these internal helpers. The implementation must not preserve the previous signatures or introduce wrapper functions to keep pre-existing call sites compiling. Any pre-existing code within the scanner package that references the previous signatures is known to be out of date with respect to this PR and will be updated separately as part of the same change — solutions should not attempt to make it compile against the previous API, and should not preserve the previous API surface to accommodate it.
+- Update existing callers in the scanner package to use the new signatures of `walkDirTree`, `isDirOrSymlinkToDir`, and `isDirIgnored` so that the package compiles. Do not keep the previous signatures or add compatibility wrappers.
 
 ## New Interfaces
 
