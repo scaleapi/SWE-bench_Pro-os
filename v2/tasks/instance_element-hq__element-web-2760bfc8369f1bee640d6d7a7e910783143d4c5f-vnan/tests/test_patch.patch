@@ -1,5 +1,5 @@
 diff --git a/test/components/views/right_panel/UserInfo-test.tsx b/test/components/views/right_panel/UserInfo-test.tsx
-index f158384ff2..e30950ac4c 100644
+index f158384ff2..ccd7a7d243 100644
 --- a/test/components/views/right_panel/UserInfo-test.tsx
 +++ b/test/components/views/right_panel/UserInfo-test.tsx
 @@ -320,6 +320,41 @@ describe("<UserInfo />", () => {
@@ -136,6 +136,15 @@ index f158384ff2..e30950ac4c 100644
              startUpdating: jest.fn(),
              stopUpdating: jest.fn(),
              powerLevels: {},
+@@ -1186,7 +1274,7 @@ describe("<RoomAdminToolsContainer />", () => {
+         expect(screen.getByText(/remove recent messages/i)).toBeInTheDocument();
+     });
+
+-    it("returns mute toggle button if conditions met", () => {
++    it("returns mute toggle button if conditions met", async () => {
+         const mockMeMember = new RoomMember(mockRoom.roomId, "arbitraryId");
+         mockMeMember.powerLevel = 51; // defaults to 50
+         mockRoom.getMember.mockReturnValueOnce(mockMeMember);
 @@ -1198,7 +1286,46 @@ describe("<RoomAdminToolsContainer />", () => {
              powerLevels: { events: { "m.room.power_levels": 1 } },
          });
@@ -145,7 +154,7 @@ index f158384ff2..e30950ac4c 100644
 +        expect(button).toBeInTheDocument();
 +        fireEvent.click(button);
 +        expect(defaultProps.startUpdating).toHaveBeenCalled();
-+        expect(defaultProps.stopUpdating).toHaveBeenCalled();
++        await waitFor(() => expect(defaultProps.stopUpdating).toHaveBeenCalled());
 +    });
 +
 +    it("should disable buttons when isUpdating=true", () => {
