@@ -14,7 +14,7 @@ Currently, when a post links to another topic, readers of the referenced topic h
 
 - A post whose content points to another topic, written either as that topic's full forum URL or as a `/topic/` address optionally followed by a slug, must be recognized as referencing the topic identified by the number in that address.
 
-- When a source post is identified by its `pid`, each topic it references must be tracked for that post in a per-post sorted set identified by the post's `pid` together with a `backlinks` suffix, and `syncBacklinks` must report how many new references it added.
+- For a post with ID `pid`, store the IDs of the topics it references in the sorted set `pid:<pid>:backlinks`. For example, post 2 uses `pid:2:backlinks`. `syncBacklinks` must return the number of new references it added.
 
 - Detecting a reference on a post identified by its `pid` must record a `backlink` event on the referenced topic, and this must still happen even when the acting user or the originating topic are not supplied.
 
@@ -36,7 +36,7 @@ Currently, when a post links to another topic, readers of the referenced topic h
 - Type: method
 - Input: postData (Object with pid, uid, tid, content)
 - Output: Promise<number>
-- Description: Scans post content for topic links and updates backlink references, returning count of changes.
+- Description: Scans post content for topic links and updates backlink references, returning the number of new references.
 </pr_description>
 
 Constraints:
