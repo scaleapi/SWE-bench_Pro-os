@@ -34,11 +34,13 @@ And the generated patch file (gold_patches.json) should have the following forma
 """
 
 import argparse
+import ast
 import concurrent.futures
 import json
 import os
 import platform as py_platform
 import re
+import shlex
 
 try:
     import modal  # Lazy/optional: only required when not using --use_local_docker
@@ -92,13 +94,40 @@ def strip_binary_hunks(patch: str) -> str:
     return "".join(kept)
 
 
+def _is_pre_patch_repo_cmd(line: str) -> bool:
+    """Return True for repo-wide reset/clean/branch-checkout lines that must run before git apply."""
+    if re.match(r"^git\s+(?:reset|clean)\b", line):
+        return True
+    return bool(re.match(r"^git\s+checkout\b", line) and not re.search(r"(?:^|\s)--(?:\s|$)", line))
+
+
+def _partition_before_repo_set_cmd(raw_cmd: str) -> tuple[list[str], list[str]]:
+    """Split before_repo_set_cmd into pre-patch repo reset lines and post-patch setup/checkout lines."""
+    pre_cmds: list[str] = []
+    post_cmds: list[str] = []
+    for raw_line in (raw_cmd or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if _is_pre_patch_repo_cmd(line):
+            pre_cmds.append(line)
+        else:
+            post_cmds.append(line)
+    return pre_cmds, post_cmds
+
+
 def create_entryscript(sample):
-    before_repo_set_cmd = sample["before_repo_set_cmd"].strip().split("\n")[-1]
-    selected_test_files_to_run = ",".join(eval(sample["selected_test_files_to_run"]))
+    raw_before_cmd = sample.get("before_repo_set_cmd") or ""
+    pre_patch_cmds, post_patch_cmds = _partition_before_repo_set_cmd(raw_before_cmd)
+    raw_selected = sample["selected_test_files_to_run"]
+    selected_files = (
+        ast.literal_eval(raw_selected) if isinstance(raw_selected, str) else list(raw_selected)
+    )
+    selected_test_files_to_run = ",".join(selected_files)
     base_commit = sample["base_commit"]
     base_dockerfile = load_base_docker(sample["instance_id"])
     instance_dockerfile = instance_docker(sample["instance_id"])
-    
+
     # Extract ENV commands from dockerfiles
     env_cmds = []
     for dockerfile_content in [base_dockerfile, instance_dockerfile]:
@@ -108,17 +137,37 @@ def create_entryscript(sample):
                 # Convert ENV commands to export statements
                 env_cmd = line.replace("ENV", "export", 1)
                 env_cmds.append(env_cmd)
-    
+
     env_cmds = "\n".join(env_cmds)
+
+    # Run repo-wide reset/clean/checkout lines before applying patch.diff so they clean
+    # stale state without discarding modified or newly added files from patch.diff.
+    pre_cmds: list[str] = []
+    if not any(re.match(r"^git\s+reset\b", cmd) for cmd in pre_patch_cmds):
+        pre_cmds.append(f"git reset --hard {base_commit}")
+    pre_cmds.extend(pre_patch_cmds)
+    if not any(re.match(r"^git\s+checkout\b", cmd) for cmd in pre_patch_cmds):
+        pre_cmds.append(f"git checkout {base_commit}")
+    pre_cmd_block = "\n".join(pre_cmds)
+
+    # Restore any selected test files from base_commit before applying post-patch checkouts
+    # so pass-to-pass test files omitted from before_repo_set_cmd cannot be modified by patch.diff.
+    post_cmds: list[str] = []
+    if selected_files:
+        quoted_selected = " ".join(shlex.quote(path) for path in selected_files)
+        post_cmds.append(
+            f'for f in {quoted_selected}; do git checkout {shlex.quote(base_commit)} -- "$f" 2>/dev/null || true; done'
+        )
+    post_cmds.extend(post_patch_cmds)
+    post_cmd_block = "\n".join(post_cmds)
 
     entry_script = f"""
 {env_cmds}
 # apply patch
 cd /app
-git reset --hard {base_commit}
-git checkout {base_commit}
+{pre_cmd_block}
 git apply -v /workspace/patch.diff
-{before_repo_set_cmd}
+{post_cmd_block}
 # run test and save stdout and stderr to separate files
 bash /workspace/run_script.sh {selected_test_files_to_run} > /workspace/stdout.log 2> /workspace/stderr.log
 # run parsing script
